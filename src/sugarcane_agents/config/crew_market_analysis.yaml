@@ -1,0 +1,52 @@
+agents:
+  engenheiro_dados:
+    role: Engenheiro de Dados
+    goal: Simular dados de mercado
+    backstory: Especialista em geração de dados simulados
+    tools: [MarketDataSimulatorTool]
+
+  analista_mercado:
+    role: Analista de Mercado
+    goal: Analisar mercado de açúcar e etanol
+    backstory: Economista com foco no setor sucroalcooleiro
+    tools: [MarketAnalysisTool, MarketPlottingTool]
+
+  economista:
+    role: Economista Setorial
+    goal: Gerar recomendações estratégicas
+    backstory: Economista especialista em análise de mercado e tendências
+    tools: [MarketInsightTool]
+
+  report_writer:
+    role: Gerador de Relatórios
+    goal: Compilar relatórios completos de mercado
+    backstory: Profissional especializado em geração de relatórios
+    tools: [MarkdownSaverTool, DataSaverTool]
+
+process: sequential
+
+tasks:
+  simular:
+    description: Simular dados de mercado para preços e notícias
+    expected_output: Dataset de mercado simulado
+    agent: engenheiro_dados
+
+  analisar:
+    description: Analisar dados de mercado e realizar projeções
+    expected_output: Relatório de análise
+    agent: analista_mercado
+
+  visualizacoes:
+    description: Gerar gráficos e dashboards de mercado
+    expected_output: Conjunto de visualizações
+    agent: analista_mercado
+
+  interpretar:
+    description: Gerar recomendações econômicas baseadas na análise
+    expected_output: Relatório com recomendações estratégicas
+    agent: economista
+
+  compilar:
+    description: Compilar o relatório final completo de mercado
+    expected_output: Relatório Markdown e dados salvos
+    agent: report_writer

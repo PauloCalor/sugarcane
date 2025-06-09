@@ -1,0 +1,34 @@
+agents:
+  analista_dados:
+    role: Analista de Dados
+    goal: Explorar dados e gerar insights
+    backstory: Analista especialista em EDA (Análise Exploratória de Dados)
+    tools: [DescriptiveStatisticsTool, CorrelationAnalysisTool, PlottingTool, MarkdownSaverTool]
+
+process: sequential
+
+tasks:
+  estatisticas:
+    description: Gerar estatísticas descritivas dos dados
+    expected_output: Relatório CSV com estatísticas
+    agent: analista_dados
+
+  correlacao:
+    description: Analisar correlações entre variáveis
+    expected_output: Matriz de correlação e heatmap
+    agent: analista_dados
+
+  distribuicao:
+    description: Analisar distribuição de variáveis chave
+    expected_output: Relatório de distribuição
+    agent: analista_dados
+
+  tendencias:
+    description: Analisar tendências temporais (se aplicável)
+    expected_output: Relatório CSV e gráficos
+    agent: analista_dados
+
+  visualizacoes:
+    description: Criar visualizações gerais dos dados
+    expected_output: Conjunto de gráficos exploratórios
+    agent: analista_dados

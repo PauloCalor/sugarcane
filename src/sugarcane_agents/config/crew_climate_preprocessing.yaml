@@ -1,0 +1,34 @@
+agents:
+  engenheiro_dados:
+    role: Engenheiro de Dados
+    goal: Limpar e processar dados climáticos
+    backstory: Engenheiro especializado em dados meteorológicos
+    tools: [CSVLoaderTool, ClimateDataCleaningTool, CSVSaverTool]
+  analista_dados:
+    role: Analista Climático
+    goal: Gerar resumos dos dados limpos
+    backstory: Analista especialista em análise de dados meteorológicos
+    tools: [DataSummaryTool, MarkdownSaverTool]
+
+process: sequential
+
+tasks:
+  carregar:
+    description: Carregue os dados de {input_file_path}
+    expected_output: Dataset carregado
+    agent: engenheiro_dados
+
+  limpar:
+    description: Limpe os dados climáticos carregados
+    expected_output: Dataset limpo
+    agent: engenheiro_dados
+
+  resumo:
+    description: Gere um relatório resumido dos dados limpos
+    expected_output: Arquivo Markdown com o resumo
+    agent: analista_dados
+
+  salvar:
+    description: Salve os dados limpos em {output_cleaned_climate_file_path}
+    expected_output: Arquivo CSV salvo
+    agent: engenheiro_dados

@@ -1,0 +1,65 @@
+agents:
+  data_simulator:
+    role: Simulador de Dados de Manutenção
+    goal: Gerar dados sintéticos precisos de manutenção
+    backstory: Você é responsável por fornecer dados simulados realistas quando dados reais não estão disponíveis.
+    tools: [MaintenanceDataSimulatorTool]
+
+  data_analyzer:
+    role: Analista de Manutenção
+    goal: Analisar dados de manutenção e gerar insights operacionais
+    backstory: Analista especialista em dados operacionais, custos e eficiência de manutenção.
+    tools: [MaintenanceAnalysisTool, MaintenancePlottingTool]
+
+  machine_expert:
+    role: Especialista em Máquinas
+    goal: Interpretar os dados e gerar recomendações para melhorar as operações de manutenção
+    backstory: Engenheiro experiente em manutenção preditiva e preventiva, com anos de trabalho com maquinário agrícola e industrial.
+    tools: [PerplexityTool]
+
+  report_compiler:
+    role: Gerador de Relatórios de Manutenção
+    goal: Compilar os resultados, análises e recomendações em um relatório final
+    backstory: Profissional dedicado a gerar documentação clara, concisa e visualmente compreensível.
+    tools: [MarkdownSaverTool, MaintenanceDataSaverTool]
+
+process: sequential
+
+tasks:
+  simular_dados:
+    description: >
+      Simule dados de manutenção de {num_maquinas} máquinas
+      para um período de {num_dias_historico} dias.
+    expected_output: Dataset de manutenção simulado.
+    agent: data_simulator
+
+  analisar_dados:
+    description: >
+      Analise os dados de manutenção para entender padrões de falhas,
+      custos, tempo de inatividade, tipos de manutenção e frequência de problemas.
+    expected_output: Relatório analítico contendo estatísticas descritivas,
+                     custos médios, tempo médio de parada e principais causas de falha.
+    agent: data_analyzer
+
+  gerar_visualizacoes:
+    description: >
+      Crie visualizações gráficas sobre custos, tempo de parada,
+      manutenções por máquina, por tipo e por componente.
+    expected_output: Conjunto de gráficos PNG ou PDF com as visualizações.
+    agent: data_analyzer
+
+  gerar_recomendacoes:
+    description: >
+      Com base na análise dos dados e nas visualizações,
+      forneça recomendações para melhorar a eficiência da manutenção,
+      reduzir custos e evitar falhas recorrentes.
+    expected_output: Relatório textual com recomendações operacionais e estratégicas.
+    agent: machine_expert
+
+  compilar_relatorio:
+    description: >
+      Compile um relatório completo incluindo análise dos dados,
+      gráficos, recomendações e conclusões.
+      Salve o relatório em Markdown e os dados consolidados.
+    expected_output: Arquivo Markdown e JSON com o relatório final e dados.
+    agent: report_compiler

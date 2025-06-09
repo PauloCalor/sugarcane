@@ -1,0 +1,105 @@
+[project]
+name = "sugarcane-agents"
+version = "0.1.0"
+description = "MVP de Agentes Autônomos para Otimização, Análise e Predição no setor Sucroenergético"
+authors = [
+    { name = "Paulo Calor", email = "paulo.calor@hotmail.com" }
+]
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+
+keywords = ["CrewAI", "Machine Learning", "Agronegócio", "Streamlit", "OpenAI", "IA Autônoma", "SaaS", "AutoML"]
+
+dependencies = [
+    # CrewAI e IA Generativa
+    "crewai==0.121.1",
+    "crewai-tools==0.45.0",
+    "openai>=1.75.0",
+    "langchain>=0.3.25",
+    "langchain-core>=0.3.62",
+    "langchain-openai>=0.2.14",
+    "langchain-community>=0.3.24",
+    "langsmith>=0.3.42",
+
+    # Engenharia de Dados e Modelagem
+    "pandas>=2.1.4",
+    "numpy>=1.26.4",
+    "scikit-learn>=1.4.2",
+    "pycaret[full]>=3.3.2",
+    "SQLAlchemy>=2.0.41",
+    "chromadb>=0.5.23",
+    "aiohttp>=3.12.2",
+    "python-dotenv>=1.1.0",
+
+    # APIs, Backend e Microsserviços
+    "fastapi>=0.115.9",
+    "uvicorn>=0.34.2",
+    "httpx>=0.28.1",
+
+    # Visualização e Interface
+    "streamlit>=1.45.1",
+    "plotly>=5.24.1",
+    "matplotlib>=3.7.5",
+    "seaborn>=0.13.2",
+
+    # Observabilidade, Logs e UX Dev
+    "rich>=13.9.4",
+    "coloredlogs>=15.0.1",
+
+    # Extras úteis
+    "tqdm>=4.67.1",
+    "orjson>=3.10.18",
+    "pydantic>=2.11.5",
+    "pydantic-settings>=2.9.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.4",
+    "ruff>=0.4.8",
+    "black>=24.3.0",
+    "isort>=5.13.2",
+    "mypy>=1.10.0",
+    "ipykernel>=6.29.5"
+]
+viz = [
+    "dash>=3.0.4",
+    "ydata-profiling>=4.16.1",
+    "yellowbrick>=1.5",
+    "dtreeviz>=2.2.2"
+]
+ml_extra = [
+    "lightgbm>=4.6.0",
+    "catboost>=1.2.8",
+    "xgboost>=2.0.3",
+    "shap>=0.44.1",
+    "optuna>=4.3.0"
+]
+cloud = [
+    "boto3>=1.38.23",
+    "google-cloud-storage>=2.19.0",
+    "google-cloud-bigquery>=3.30.0"
+]
+
+[build-system]
+requires = ["setuptools>=78.1.1", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# Formatador de código
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+# Organizador de imports
+[tool.isort]
+profile = "black"
+
+# Linter
+[tool.ruff]
+line-length = 88
+extend-select = ["I"]
+

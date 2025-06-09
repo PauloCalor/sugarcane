@@ -1,0 +1,29 @@
+# ==== CrewAI Core ====
+crewai==0.121.1
+crewai-tools==0.46.0
+
+# ==== Modelos e Embeddings ====
+sentence-transformers==2.7.0
+faiss-cpu==1.11.0
+
+# ==== Automação de Machine Learning ====
+pycaret[full]==3.3.2
+
+# ==== Web Apps e APIs ====
+streamlit
+fastapi
+uvicorn
+
+# ==== Utilidades ====
+python-dotenv
+SQLAlchemy
+openai
+
+# Dependências auxiliares (deixe o uv resolver as versões mais seguras)
+# click
+# pydantic
+# numpy
+# pandas
+# langchain
+# instructor
+# numpy-financial>=1.0.0 

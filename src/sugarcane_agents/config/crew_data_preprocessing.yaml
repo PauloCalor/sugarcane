@@ -1,0 +1,29 @@
+agents:
+  engenheiro_dados:
+    role: Engenheiro de Dados
+    goal: Processar dados brutos e preparar para modelagem
+    backstory: Engenheiro focado em limpeza e feature engineering
+    tools: [CSVLoaderTool, DataCleaningTool, FeatureEngineeringTool, CSVSaverTool]
+
+process: sequential
+
+tasks:
+  carregar:
+    description: Carregar dados brutos do arquivo {input_raw_file_path}
+    expected_output: Dados carregados
+    agent: engenheiro_dados
+
+  limpar:
+    description: Realizar limpeza e tratar dados nulos
+    expected_output: Dados limpos
+    agent: engenheiro_dados
+
+  features:
+    description: Criar novas features baseadas no domínio
+    expected_output: Dados com novas features
+    agent: engenheiro_dados
+
+  salvar:
+    description: Salvar dados preprocessados em {output_processed_file_path}
+    expected_output: Arquivo CSV com dados processados
+    agent: engenheiro_dados

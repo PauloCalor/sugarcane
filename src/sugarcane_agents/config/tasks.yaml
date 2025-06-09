@@ -1,0 +1,683 @@
+# tasks.yaml
+# Este arquivo define as tarefas a serem executadas pelos agentes do CrewAI.
+# Placeholders como {nome_do_input} serão preenchidos em tempo de execução
+# a partir do dicionário de inputs fornecido ao crew.kickoff() ou dos outputs
+# de tarefas anteriores.
+
+# --- Tasks de ClimatePreprocessingTasks ---
+- name: carregar_dados_climaticos # Origin: ClimatePreprocessingTasks.carregar_dados_climaticos
+  description: |
+    Carregue os dados meteorológicos brutos do arquivo CSV localizado em '{input_file_path}'.
+    Utilize a 'CSV Loader Tool' para esta operação.
+    Especifique o separador como '{separator}' e o encoding como '{encoding}'.
+    O resultado esperado é o DataFrame Pandas carregado.
+  expected_output: |
+    Um DataFrame Pandas contendo os dados meteorológicos brutos.
+  agent: "Engenheiro de Dados Agrícola" # Assumindo que o engenheiro de dados faz o carregamento inicial
+
+- name: limpar_dados_climaticos # Origin: ClimatePreprocessingTasks.limpar_dados_climaticos
+  description: |
+    Receba o DataFrame de dados meteorológicos carregado pela tarefa anterior (referenciado como {output_carregar_dados_climaticos}).
+    Execute a limpeza essencial utilizando a 'Climate Data Cleaning Tool'.
+    As etapas de limpeza devem incluir:
+    1. Conversão da coluna '{date_column}' para o formato datetime (tratando erros com 'coerce').
+    2. Remoção de linhas que contenham valores nulos nas colunas chave: {key_columns_for_dropna_str}.
+    3. Remoção de quaisquer linhas duplicadas restantes.
+    {rename_cols_instruction}
+    O resultado esperado é o DataFrame meteorológico limpo e consistente.
+    (Nota: {key_columns_for_dropna_str} será uma string como "'DATA', 'CHUVA', 'TEMP_MEDIA'".
+    {rename_cols_instruction} será "4. Renomeação de todas as colunas para o padrão snake_case." se {rename_cols} for true.)
+  expected_output: |
+    Um DataFrame Pandas contendo os dados meteorológicos limpos, com datas formatadas e sem nulos nas colunas críticas.
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: gerar_resumo_dados_climaticos # Origin: ClimatePreprocessingTasks.gerar_resumo_dados_climaticos
+  description: |
+    Receba o DataFrame de dados meteorológicos limpos (referenciado como {output_limpar_dados_climaticos}).
+    Utilize a 'DataFrame General Summary Tool' para gerar um resumo geral do dataset.
+    O resumo deve incluir: total de registros, total de colunas e a lista das primeiras 10 colunas.
+    Formate este resumo como um texto em Markdown e salve-o em '{output_report_markdown_path}'
+    utilizando a 'Markdown Saver Tool'.
+  expected_output: |
+    O caminho para o relatório em Markdown salvo (em '{output_report_markdown_path}') contendo o resumo geral dos dados climáticos.
+  agent: "Analista de Dados Agrícolas Detalhista" # Ou Engenheiro de Dados, dependendo da atribuição
+
+- name: salvar_dados_climaticos_processados # Origin: ClimatePreprocessingTasks.salvar_dados_climaticos_processados
+  description: |
+    Receba o DataFrame de dados meteorológicos limpos (referenciado como {output_limpar_dados_climaticos}).
+    Salve este DataFrame final em um novo arquivo CSV localizado em '{output_file_path}'.
+    Utilize a 'CSV Saver Tool', configurando o separador como '{separator}' e o encoding como '{encoding}'.
+    Não inclua o índice do DataFrame no arquivo salvo.
+  expected_output: |
+    Uma string confirmando o sucesso do salvamento e o caminho do arquivo: '{output_file_path}'.
+  agent: "Engenheiro de Dados Agrícola"
+
+# --- Tasks de DataPreprocessingTasks ---
+- name: carregar_dados_brutos_geral # Origin: DataPreprocessingTasks.carregar_dados_brutos
+  description: |
+    Carregue os dados brutos do arquivo CSV localizado em '{input_file_path}'.
+    Utilize a 'CSV Loader Tool', especificando o separador como '{separator}' e encoding como '{encoding}'.
+    O resultado esperado é o DataFrame Pandas carregado.
+  expected_output: |
+    Um DataFrame Pandas contendo os dados brutos carregados do arquivo CSV.
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: limpar_dados_essenciais # Origin: DataPreprocessingTasks.limpar_dados_essenciais
+  description: |
+    Receba o DataFrame carregado pela tarefa anterior (referenciado como {output_carregar_dados_brutos_geral}).
+    Realize as seguintes etapas de limpeza essencial utilizando a 'Data Cleaning Tool':
+    1. Remoção de linhas duplicadas (se {remove_duplicates} for True).
+    2. Renomeação de todas as colunas para o padrão snake_case (se {rename_cols_to_snake} for True).
+    3. Tratamento básico de valores nulos (se {handle_nulls} for True):
+       - Para colunas categóricas/objeto: preencher com '{categorical_null_fill}'.
+       - Para colunas numéricas: preencher com a '{numeric_null_strategy}'.
+    O resultado esperado é o DataFrame Pandas limpo.
+  expected_output: |
+    Um DataFrame Pandas com os dados após a limpeza essencial (duplicatas, nomes de colunas, tratamento básico de nulos).
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: aplicar_engenharia_features_dominio # Origin: DataPreprocessingTasks.aplicar_engenharia_features_dominio
+  description: |
+    Receba o DataFrame limpo pela task anterior (referenciado como {output_limpar_dados_essenciais}).
+    Aplique engenharia de features específica do domínio utilizando a 'Feature Engineering Tool for Agricultural Data'.
+    As operações incluem:
+    1. Conversão de colunas de data para o formato datetime. Especificações de conversão de data: {date_conversion_specs_str}.
+    2. Criação de features de ciclo (e.g., 'duração_ciclo_dias') se especificado. Especificação para criar feature de ciclo: {cycle_feature_spec_str}.
+    (Nota: Normalização e encoding de categóricas pesadas serão deixadas para o PyCaret).
+    O resultado esperado é o DataFrame Pandas com as novas features de domínio.
+    (Nota: {date_conversion_specs_str} e {cycle_feature_spec_str} são baseados nos inputs {date_conversion_specs} e {cycle_feature_spec}.)
+  expected_output: |
+    Um DataFrame Pandas com features de domínio engenheiradas (datas convertidas, features de ciclo, etc.).
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: salvar_dados_preprocessados_final # Origin: DataPreprocessingTasks.salvar_dados_preprocessados_final
+  description: |
+    Receba o DataFrame com todas as etapas de pré-processamento e engenharia de features aplicadas
+    (referenciado como {output_aplicar_engenharia_features_dominio}).
+    Salve este DataFrame final em um novo arquivo CSV localizado em '{output_file_path}'.
+    Utilize a 'CSV Saver Tool', configurando o separador como '{separator}' e o encoding como '{encoding}'.
+    Não inclua o índice do DataFrame no arquivo salvo.
+  expected_output: |
+    Uma string confirmando o sucesso do salvamento e o caminho do arquivo: '{output_file_path}'.
+  agent: "Engenheiro de Dados Agrícola"
+
+# --- Tasks de ExploratoryDataAnalysisTasks ---
+- name: eda_gerar_estatisticas_descritivas # Origin: ExploratoryDataAnalysisTasks.gerar_estatisticas_descritivas
+  description: |
+    Analise o conjunto de dados localizado em '{data_file_path}'.
+    Sua principal responsabilidade é gerar estatísticas descritivas detalhadas para todas as variáveis numéricas presentes.
+    As estatísticas devem incluir: contagem, média, desvio padrão, valor mínimo, percentis (25%, 50%, 75%), e valor máximo.
+    Se possível com a ferramenta 'Descriptive Statistics Tool', inclua também variância, assimetria (skewness) e curtose (kurtosis).
+    Identifique e reporte a quantidade de valores ausentes (NaN) para cada coluna no dataset.
+    Utilize a 'Descriptive Statistics Tool' para realizar esta análise.
+    O resultado final deve ser salvo em um arquivo CSV em '{output_csv_path}'.
+  expected_output: |
+    Um relatório conciso em formato string confirmando a conclusão da tarefa e o caminho onde
+    a tabela CSV com as estatísticas descritivas completas foi salva.
+    O arquivo CSV deve estar em '{output_csv_path}'.
+    Exemplo da mensagem de retorno: "Estatísticas descritivas geradas e salvas com sucesso em {output_csv_path}"
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: eda_analisar_correlacoes_num # Origin: ExploratoryDataAnalysisTasks.analisar_correlacoes_num
+  description: |
+    Analise o conjunto de dados localizado em '{data_file_path}'.
+    Sua tarefa é calcular a matriz de correlação (Pearson) entre todas as variáveis numéricas.
+    Além de gerar a matriz completa, identifique e liste explicitamente os pares de variáveis
+    que possuem uma correlação forte (valor absoluto >= {correlation_threshold}).
+    Utilize a 'Correlation Analysis Tool' para calcular as correlações e gerar um heatmap visual.
+    A matriz de correlação deve ser salva em um arquivo CSV em '{output_csv_path}' e o heatmap como uma imagem PNG em '{output_img_path}'.
+  expected_output: |
+    Um relatório em formato string confirmando a conclusão e os caminhos dos arquivos gerados.
+    Deve incluir:
+    1. O caminho para o arquivo CSV contendo a matriz de correlação completa (salvo em '{output_csv_path}').
+    2. O caminho para a imagem PNG do heatmap da matriz de correlação (salvo em '{output_img_path}').
+    3. Uma lista textual dos pares de variáveis com correlação forte (absoluto >= {correlation_threshold}) e seus respectivos coeficientes.
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: eda_analisar_distribuicao_variaveis_chave # Origin: ExploratoryDataAnalysisTasks.analisar_distribuicao_variaveis_chave
+  description: |
+    Analise o conjunto de dados localizado em '{data_file_path}'.
+    Para cada uma das seguintes variáveis chave: {variaveis_chave_str}:
+    1. Calcule e reporte: média, mediana, desvio padrão, mínimo, máximo e intervalo interquartil (IQR).
+    2. Realize um teste de normalidade (ex: Shapiro-Wilk). Reporte o p-valor e sua conclusão sobre a normalidade (considerando alfa=0.05).
+    Utilize a 'Distribution Analysis Tool' para realizar essas análises e gerar histogramas/KDE plots para cada variável.
+    As estatísticas e resultados dos testes devem ser consolidados em um relatório (salvo em '{output_report_path}').
+    Os gráficos de distribuição devem ser salvos individualmente no diretório '{output_plots_dir}'.
+    (Nota: {variaveis_chave_str} será uma string como "'VAR1', 'VAR2'". )
+  expected_output: |
+    Um relatório em formato string confirmando a conclusão, o caminho para um arquivo de relatório consolidado
+    (ex: Markdown ou CSV salvo em '{output_report_path}') contendo as estatísticas de distribuição
+    e resultados dos testes de normalidade para cada variável chave, e uma menção ao diretório
+    onde os gráficos de distribuição foram salvos ('{output_plots_dir}/NOMEDAVARIAVEL_distribution.png').
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: eda_analisar_tendencias_temporais_simples # Origin: ExploratoryDataAnalysisTasks.analisar_tendencias_temporais_simples
+  description: |
+    Analise o conjunto de dados localizado em '{data_file_path}'.
+    Considerando a coluna '{date_column}' como a referência temporal (que pode precisar ser convertida para formato de data e agregada por ano),
+    e as colunas de valor {value_columns_str}:
+    1. Agregue os valores (ex: média ou soma, conforme apropriado para a variável) de cada uma das 'value_columns' por ano.
+    2. Para cada 'value_column' agregada, analise se existe uma tendência linear simples (crescimento, queda ou estabilidade) ao longo dos anos.
+       Reporte a inclinação da tendência e uma medida de significância (ex: p-valor), se aplicável.
+    Utilize a 'Simple Time Series Trend Tool' para esta análise e para gerar gráficos de linha mostrando a tendência anual.
+    As análises e os caminhos dos gráficos devem ser consolidados em um relatório (salvo em '{output_report_path}').
+    (Nota: {value_columns_str} será uma string como "'VAL1', 'VAL2'".)
+  expected_output: |
+    Um relatório em formato string confirmando a conclusão, o caminho para um arquivo de relatório consolidado
+    (ex: Markdown ou CSV salvo em '{output_report_path}') contendo a análise de tendência para cada value_column,
+    e uma menção ao diretório onde os gráficos de tendência foram salvos ('{output_plots_dir}/NOMEDAVARIAVEL_trend.png').
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: eda_gerar_visualizacoes_exploratorias # Origin: ExploratoryDataAnalysisTasks.gerar_visualizacoes_exploratorias
+  description: |
+    Carregue o conjunto de dados de '{data_file_path}'.
+    Sua tarefa é gerar um conjunto específico de visualizações gráficas para análise exploratória de dados.
+    Utilize a 'Ferramenta de Geracao de Graficos Agricolas' (PlottingTool) para criar cada um dos gráficos especificados em {plot_specs_str_list}.
+    Salve todas as imagens geradas na pasta base '{output_base_dir}'.
+    Certifique-se de que os nomes dos arquivos sejam descritivos e sigam os padrões da PlottingTool.
+    (Nota: {plot_specs_str_list} é uma representação em string da lista de especificações de plots.)
+  expected_output: |
+    Uma mensagem de confirmação indicando que todos os gráficos solicitados foram gerados e salvos,
+    listando os caminhos para cada arquivo de imagem salvo no diretório '{output_base_dir}'.
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+# --- Tasks de MaintenanceAnalysisTasks ---
+- name: maintenance_simular_dados # Origin: MaintenanceAnalysisTasks.simular_dados_de_manutencao
+  description: |
+    Utilize a 'Simulador de Dados de Manutenção de Máquinas Agrícolas' Tool
+    para gerar um dataset sintético de manutenção.
+    Configure a simulação para {num_maquinas} máquinas e um histórico de {num_dias_historico} dias.
+    O output esperado desta task é o DataFrame Pandas gerado pela tool.
+  expected_output: |
+    Um DataFrame Pandas contendo os dados de manutenção simulados para
+    {num_maquinas} máquinas e {num_dias_historico} dias de histórico.
+    Este DataFrame será usado como input para as próximas tasks de análise (referenciado como {output_maintenance_simular_dados}).
+  agent: "Especialista em Manutenção de Maquinário Agrícola" # Ou um agente de simulação
+
+- name: maintenance_analisar_dados # Origin: MaintenanceAnalysisTasks.analisar_dados_de_manutencao
+  description: |
+    Receba o DataFrame de dados de manutenção (referenciado como {output_maintenance_simular_dados_ou_input_real}).
+    Utilize a 'Ferramenta de Análise de Dados de Manutenção' para realizar uma análise estatística
+    completa dos dados. Isso deve incluir:
+    - Estatísticas gerais de manutenção.
+    - Análise de custos e tempo de inatividade por tipo de manutenção.
+    - Análise de custos e tempo de inatividade por tipo de máquina.
+    - Análise de frequência, custos e inatividade por componente afetado.
+    - Análise temporal mensal de custos e quantidade de manutenções.
+    - Identificação das top N máquinas mais problemáticas por custo e frequência.
+    O output esperado é um dicionário estruturado contendo todos esses resultados analíticos.
+  expected_output: |
+    Um dicionário Python contendo os resultados detalhados da análise de dados de manutenção,
+    incluindo seções para 'estatisticas_gerais', 'analise_por_tipo_manutencao',
+    'analise_por_tipo_maquina', 'analise_por_componente_afetado',
+    'analise_temporal_mensal', 'top_maquinas_por_custo', e 'top_maquinas_por_frequencia'.
+    (Este output será referenciado como {output_maintenance_analisar_dados}).
+  agent: "Analista de Dados Agrícolas Detalhista" # Ou Especialista em Manutenção
+
+- name: maintenance_gerar_visualizacoes # Origin: MaintenanceAnalysisTasks.gerar_visualizacoes_de_manutencao
+  description: |
+    Utilize o DataFrame original de dados de manutenção (referenciado como {output_maintenance_simular_dados_ou_input_real})
+    e os resultados da análise de manutenção (referenciado como {output_maintenance_analisar_dados})
+    para gerar um conjunto de visualizações gráficas.
+    Os gráficos devem incluir, no mínimo:
+    - Distribuição de custos por tipo de manutenção (Boxplot).
+    - Tempo médio de inatividade por tipo de máquina (Barplot).
+    - Top N componentes por frequência de manutenção (Barplot).
+    - Evolução mensal dos custos totais de manutenção (Lineplot).
+    - Relação entre horas de uso desde a última manutenção e custo (Scatterplot).
+    Use a 'Ferramenta de Geração de Gráficos de Manutenção' para criar e salvar esses plots
+    no diretório '{output_dir_plots}'.
+  expected_output: |
+    Uma lista de dicionários, onde cada dicionário representa um plot gerado e contém
+    'tipo_plot', 'descricao_plot', e 'caminho_arquivo_plot'.
+    Todos os arquivos de imagem devem ser salvos no diretório '{output_dir_plots}'.
+    (Este output será referenciado como {output_maintenance_gerar_visualizacoes}).
+  agent: "Analista de Dados Agrícolas Detalhista" # Ou Especialista em Manutenção
+
+- name: maintenance_consultar_especialista # Origin: MaintenanceAnalysisTasks.consultar_especialista_para_recomendacoes
+  description: |
+    Você é o Especialista em Máquinas Agrícolas. Com base nos resultados da análise de dados de manutenção
+    (referenciado como {output_maintenance_analisar_dados}) e nas visualizações geradas
+    (referenciado como {output_maintenance_gerar_visualizacoes}),
+    forneça um relatório detalhado com recomendações acionáveis para:
+    1. Otimizar o programa de manutenção preventiva existente.
+    2. Estratégias para reduzir os custos gerais de manutenção.
+    3. Táticas para minimizar o tempo de inatividade das máquinas.
+    4. Identificar componentes ou tipos de máquinas que são críticos e necessitam de atenção especial ou
+       investigação mais aprofundada (manutenção preditiva, substituição, etc.).
+    5. Sugestões para melhorar a coleta de dados de manutenção para análises futuras mais precisas.
+    Seu relatório deve ser prático, baseado nos dados fornecidos, e claro em suas recomendações.
+    Formate seu output como um texto em Markdown.
+  expected_output: |
+    Um relatório abrangente em formato Markdown contendo sua análise especializada e
+    recomendações práticas e fundamentadas sobre a otimização da manutenção das máquinas agrícolas.
+    O relatório deve cobrir os 5 pontos solicitados na descrição da tarefa.
+    (Este output será referenciado como {output_maintenance_consultar_especialista}).
+  agent: "Especialista em Manutenção de Maquinário Agrícola"
+
+- name: maintenance_compilar_relatorio_final # Origin: MaintenanceAnalysisTasks.compilar_relatorio_final_manutencao
+  description: |
+    Sua tarefa final é consolidar todos os resultados do fluxo de análise de manutenção em um relatório abrangente
+    e salvar os artefatos de dados e análises.
+    Os inputs para esta task são:
+    - O DataFrame de dados de manutenção ({input_data_source_desc_manutencao}).
+    - Os resultados da análise estatística (referenciado como {output_maintenance_analisar_dados}).
+    - As informações sobre as visualizações geradas (referenciado como {output_maintenance_gerar_visualizacoes}).
+    - As recomendações do especialista em máquinas (referenciado como {output_maintenance_consultar_especialista}).
+    **Ações a Serem Realizadas:**
+    1. Salvar Dados Estruturados (usando suas tools de salvamento de CSV/JSON):
+       a. Salve o DataFrame de dados de manutenção original em um arquivo CSV.
+       b. Salve os resultados da análise estatística (o dicionário) em um arquivo JSON.
+       Ambos devem ser salvos em um subdiretório 'dados_manutencao' de '{output_dir_report_base_manutencao}'.
+    2. Construir Relatório Final em Markdown (usando MarkdownSaverTool):
+       Crie um relatório em Markdown ('relatorio_completo_manutencao.md') no diretório '{output_dir_report_base_manutencao}'.
+       Este relatório deve incluir: Introdução, Resumo Estatístico, Principais Descobertas, Máquinas Problemáticas, Análise Temporal, Visualizações (incorporadas ou links relativos), Recomendações do Especialista, Conclusão e Metadados.
+       Certifique-se que todos os caminhos de arquivos no relatório Markdown (para as imagens) sejam relativos.
+    (Nota: {input_data_source_desc_manutencao} é a descrição da fonte dos dados; {output_dir_report_base_manutencao} é o diretório base de output.)
+  expected_output: |
+    Um dicionário confirmando a criação e salvamento de todos os artefatos finais, incluindo:
+    - 'caminho_dados_csv_finais': Caminho para o CSV dos dados de manutenção.
+    - 'caminho_analise_json_finais': Caminho para o JSON com os resultados da análise.
+    - 'caminho_relatorio_markdown_final': Caminho para o relatório MD consolidado em '{output_dir_report_base_manutencao}/relatorio_completo_manutencao.md'.
+    - 'lista_caminhos_plots_referenciados': Uma lista dos caminhos dos plots que foram incluídos/referenciados no relatório.
+  agent: "Engenheiro de Dados Agrícola" # Ou um agente "Technical Writer"
+
+# --- Tasks de MarketAnalysisTasks ---
+- name: market_simular_dados # Origin: MarketAnalysisTasks.simular_dados_de_mercado
+  description: |
+    Utilize a 'Simulador de Dados de Mercado para Açúcar e Etanol' Tool para gerar
+    DataFrames sintéticos contendo preços históricos, volumes, preços internacionais
+    e notícias de mercado para açúcar e etanol, para um período de {num_dias_historico} dias.
+    O output esperado desta task é um dicionário contendo 'df_precos_simulados' e 'df_noticias_simuladas'.
+  expected_output: |
+    Um dicionário Python contendo dois DataFrames Pandas:
+    - 'df_precos_simulados': Com colunas como 'data', 'commodity', 'preco_nacional', etc.
+    - 'df_noticias_simuladas': Com colunas como 'data', 'commodity', 'noticia', etc.
+    (Este output será referenciado como {output_market_simular_dados}).
+  agent: "Analista Econômico do Agronegócio" # Ou um agente de simulação
+
+- name: market_realizar_analise # Origin: MarketAnalysisTasks.realizar_analise_de_mercado
+  description: |
+    {data_source_instruction_market}
+    Com base nesses dados, utilize a 'Ferramenta de Análise de Dados de Mercado (Açúcar e Etanol)'
+    para realizar uma análise completa. Sua análise deve cobrir:
+    1. Estatísticas descritivas dos preços para cada commodity.
+    2. Análise de tendência usando médias móveis.
+    3. Análise de padrões de sazonalidade.
+    4. Correlação entre preços nacionais e internacionais.
+    5. Análise do impacto potencial de notícias nos preços.
+    6. Projeções simples de preços para os próximos {dias_para_projecao} dias.
+    O output deve ser um dicionário estruturado com todos os resultados.
+    (Nota: {data_source_instruction_market} descreve como obter os dados de entrada.)
+  expected_output: |
+    Um dicionário Python detalhado contendo os resultados da análise de mercado
+    com seções para 'Açúcar' e 'Etanol', cobrindo estatísticas, tendências, sazonalidade, etc.
+    (Este output será referenciado como {output_market_realizar_analise}).
+  agent: "Analista Econômico do Agronegócio"
+
+- name: market_gerar_visualizacoes # Origin: MarketAnalysisTasks.gerar_visualizacoes_de_mercado
+  description: |
+    Utilize os DataFrames de precios de mercado (referenciado como {output_market_simular_dados})
+    e os resultados da análise de mercado (referenciado como {output_market_realizar_analise})
+    para gerar um conjunto de visualizações gráficas, como {plots_solicitados_str_market}.
+    Use a 'Ferramenta de Geração de Gráficos de Análise de Mercado' para criar e salvar esses plots
+    no diretório '{output_dir_plots_market}'.
+    (Nota: {plots_solicitados_str_market} é uma lista de plots; {output_dir_plots_market} é o diretório de output.)
+  expected_output: |
+    Uma lista de dicionários, onde cada dicionário representa um plot gerado e contém
+    'tipo_plot_gerado', 'descricao_plot', e 'caminho_arquivo_plot'.
+    Salvos em '{output_dir_plots_market}'. (Este output será referenciado como {output_market_gerar_visualizacoes}).
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: market_interpretar_e_recomendar # Origin: MarketAnalysisTasks.interpretar_analise_mercado_e_recomendar
+  description: |
+    Você é o Agente Econômico. Interprete os resultados da análise de mercado (referenciado como {output_market_realizar_analise})
+    e as visualizações (referenciado como {output_market_gerar_visualizacoes}) para responder à pergunta chave:
+    "{pergunta_chave_mercado}"
+    Seu relatório final em Markdown deve incluir: resumo dos indicadores, interpretação das tendências, impacto de notícias,
+    recomendação fundamentada, e ressalvas.
+    Salve seu relatório em '{output_report_markdown_path_market}' utilizando a 'Markdown Saver Tool'.
+  expected_output: |
+    O caminho para o relatório técnico detalhado em formato Markdown salvo (em '{output_report_markdown_path_market}').
+    (Este output será referenciado como {output_market_interpretar_e_recomendar}).
+  agent: "Analista Econômico do Agronegócio"
+
+- name: market_compilar_relatorio_completo # Origin: MarketAnalysisTasks.compilar_relatorio_mercado_completo
+  description: |
+    Sua tarefa final é consolidar todos os resultados do fluxo de análise de mercado.
+    Inputs: dados de mercado (de {output_market_simular_dados}), resultados da análise (de {output_market_realizar_analise}),
+    infos dos plots (de {output_market_gerar_visualizacoes}), e recomendação do economista (de {output_market_interpretar_e_recomendar}).
+    Ações:
+    1. Salvar Dados Processados: Use {data_saver_tool_instructions_market} para salvar DataFrames de preços/notícias (CSV) e
+       resultados da análise (JSON) em um subdiretório de '{output_dir_report_base_market}'.
+    2. Construir Relatório Final em Markdown ('relatorio_consolidado_analise_mercado.md') em '{output_dir_report_base_market}'
+       incluindo: Introdução, Resumo Estatístico, Tendências, Sazonalidade, Impacto Notícias, Projeções, Visualizações,
+       Interpretação do Economista, e Conclusão.
+    (Nota: {data_saver_tool_instructions_market} descreve a tool para salvar; {output_dir_report_base_market} é o dir base.)
+  expected_output: |
+    Um dicionário confirmando a criação e salvamento de todos os artefatos finais no diretório base '{output_dir_report_base_market}',
+    incluindo caminhos para CSVs, JSON da análise, e o relatório MD consolidado.
+  agent: "Escritor Técnico de Ciência de Dados" # Ou Analista Econômico
+
+# --- Tasks de PyCaretModelingTasks ---
+- name: pycaret_train_evaluate_model # Origin: PyCaretModelingTasks.train_evaluate_model
+  description: |
+    Como um Cientista de Dados especialista, sua missão é treinar e avaliar rigorosamente
+    um modelo de machine learning utilizando a ferramenta PyCaret Model Trainer and Evaluator.
+    Detalhes da Missão:
+    - Dataset de Entrada: Utilize o arquivo CSV localizado em '{input_data_path}'.
+    - Variável Alvo (Target): A coluna a ser prevista é '{target_column}'.
+    - Tipo de Modelo: O problema é de '{model_type}'.
+    - Orçamento de Tempo para Comparação: Você tem '{budget_time_minutes}' minutos para a etapa de comparação de modelos.
+    - Métrica Principal de Avaliação: O desempenho dos modelos será ordenado pela métrica '{evaluation_metric_resolved}'.
+    - Modelos a Incluir (Opcional): {include_models_list}.
+    - Modelos a Excluir (Opcional): {exclude_models_list}.
+    - Local de Salvamento do Modelo: Salve o pipeline do modelo no diretório '{pycaret_models_store_path}' com prefixo '{model_name_prefix}'.
+    Seu Output Esperado: Um dicionário Python detalhado com 'message', 'model_saved_path', 'best_model_type', 'evaluation_results' (com 'metrics', 'best_model_details', 'plot_paths').
+    (Nota: {evaluation_metric_resolved} será '{evaluation_metric}' ou o padrão. {include_models_list} e {exclude_models_list} são as listas de modelos.)
+  expected_output: |
+    Um dicionário Python contendo o caminho do modelo salvo, métricas de avaliação, detalhes do melhor modelo e caminhos para plots gerados. (Este output será referenciado como {output_pycaret_train_evaluate_model})
+  agent: "Cientista de Dados Especialista em AutoML com PyCaret"
+
+- name: pycaret_generate_model_report # Origin: PyCaretModelingTasks.generate_model_report
+  description: |
+    Com base nos resultados da tarefa de treinamento e avaliação do modelo para a variável '{target_variable_name}'
+    (disponíveis em {output_pycaret_train_evaluate_model}),
+    sua responsabilidade é gerar um relatório técnico conciso em formato Markdown (salvo em '{output_report_markdown_path}')
+    e um arquivo JSON contendo as métricas chave (salvo em '{output_metrics_json_path}').
+    Conteúdo do Relatório Markdown: Sumário do Modelo, Métricas Principais, Importância das Features, Plots de Avaliação, Caminho do Modelo Salvo.
+    Conteúdo do JSON de Métricas: Principais métricas de desempenho.
+  expected_output: |
+    Confirmação de que o relatório Markdown e o JSON de métricas foram salvos em '{output_report_markdown_path}' e '{output_metrics_json_path}'.
+  agent: "Escritor Técnico de Ciência de Dados"
+
+- name: pycaret_predict_with_model # Origin: PyCaretModelingTasks.predict_with_model
+  description: |
+    Sua tarefa é carregar o pipeline de modelo PyCaret treinado, localizado em '{model_pipeline_path}',
+    e utilizá-lo para gerar predições para um novo conjunto de dados fornecido em '{new_data_path}'.
+    Após realizar as predições, identifique a(s) coluna(s) de predição e salve-as
+    (e possivelmente um identificador dos dados originais) em um novo arquivo CSV no caminho '{output_predictions_csv_path}'.
+  expected_output: |
+    Confirmação de que as predições foram salvas em formato CSV em '{output_predictions_csv_path}'.
+  agent: "Cientista de Dados Especialista em AutoML com PyCaret"
+
+# --- Tasks Individuais ---
+- name: task_analise_bivariada_produtividade
+  description: |
+    Sua tarefa é investigar a relação entre a variável alvo '{target_variable}' e um conjunto de variáveis preditoras
+    do dataset localizado em '{file_path_dataset}'.
+    **Passos Detalhados:**
+    1. Análise com Variáveis Contínuas (Scatter plots): {continuous_predictor_vars_str} vs. '{target_variable}'.
+    2. Análise com Variáveis Categóricas (Boxplots): '{target_variable}' por {categorical_predictor_vars_str}.
+    Utilize a 'PlottingTool'. Salve gráficos em '{output_folder_plots}'.
+    Prepare um relatório Markdown resumindo observações e caminhos dos gráficos, salvo em '{output_report_markdown_path}' via 'Markdown Saver Tool'.
+    (Nota: {continuous_predictor_vars_str} e {categorical_predictor_vars_str} são listas de colunas.)
+  expected_output: |
+    Confirmação da conclusão, caminhos dos gráficos PNG salvos em '{output_folder_plots}',
+    e caminho do relatório Markdown salvo em '{output_report_markdown_path}'.
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: task_analise_viabilidade_nova_variedade
+  description: |
+    A usina considera adotar a nova variedade de cana-de-açúcar '{nome_nova_variedade}'.
+    Realize uma análise de viabilidade preliminar completa, culminando em um parecer técnico em Markdown
+    salvo em '{output_report_markdown_path}'.
+    **Passos:**
+    1. Pesquisa Externa Detalhada (PerplexityTool) sobre '{nome_nova_variedade}'. Consulte 'docs/anotacoes_operacionais.md' (SmartMDReaderTool).
+    2. Análise Comparativa com Variedades Atuais (AdvancedCSVTool em '{file_path_principal_talhoes}', SmartMDReaderTool em 'docs/book_dados.md', 'docs/anotacoes_operacionais.md').
+    3. Elaboração da Comparação.
+    4. Avaliação de Adequação aos Ambientes de Produção.
+    5. Análise de Prós, Contras e Riscos.
+    6. Geração do Parecer Técnico (MarkdownSaverTool).
+  expected_output: |
+    O caminho para o parecer técnico em Markdown salvo (em '{output_report_markdown_path}') sobre a viabilidade da variedade '{nome_nova_variedade}'.
+  agent: "Agrônomo Consultor Especialista em IA (Perplexity)"
+
+- name: task_consulta_tecnica_especializada
+  description: |
+    Você foi designado como especialista para responder à pergunta técnica: "{pergunta}"
+    Categoria: "{categoria}". Contexto adicional: "{contexto_adicional}".
+    Sua resposta deve ser técnica, detalhada, precisa, com recomendações práticas,
+    justificativas e próximos passos. Utilize suas ferramentas para buscar informações.
+  expected_output: |
+    Uma resposta técnica completa, bem fundamentada e acionável para a pergunta: '{pergunta}', formatada em markdown.
+  agent: "Agrônomo Consultor Especialista em IA (Perplexity)" # Ou outro especialista dependendo da categoria
+
+- name: task_estatisticas_correlacao_variaveis_chave
+  description: |
+    Analise o arquivo de dados localizado em '{file_path_dataset}'.
+    Concentre sua análise nas seguintes variáveis chave: {variaveis_chave_para_stats_corr_str}.
+    {calculo_tah_instrucao_stats_corr}
+    **Passos da Análise:**
+    1. Consulte '{file_path_book_dados}' (SmartMDReaderTool).
+    2. Carregue o dataset. Se TAH precisa ser calculado, execute.
+    3. Calcule Estatísticas Descritivas (DescriptiveStatisticsTool).
+    4. Calcule a Matriz de Correlação (CorrelationAnalysisTool).
+    Consolide todos os resultados em um relatório Markdown, salvo em '{output_report_markdown_path}' (MarkdownSaverTool).
+    (Nota: {variaveis_chave_para_stats_corr_str} é a lista de vars; {calculo_tah_instrucao_stats_corr} é a instrução sobre TAH.)
+  expected_output: |
+    O caminho para o relatório em Markdown salvo (em '{output_report_markdown_path}') e mensagens de confirmação
+    das tools de estatísticas e correlação (CSVs, imagens).
+  agent: "Analista de Dados Agrícolas Detalhista" # ou Cientista de Dados
+
+- name: task_exportar_talhoes_filtrados
+  description: |
+    A partir do dataset em '{file_path_dataset_entrada}', aplique o filtro '{filter_query}' e exporte para '{file_path_csv_exportado}'.
+    {instrucao_consulta_book_dados_export}
+    Utilize a operação 'filter_data' da `AdvancedCSVTool`.
+    (Nota: {instrucao_consulta_book_dados_export} é a instrução sobre consulta ao book_dados.)
+  expected_output: |
+    String da AdvancedCSVTool confirmando o filtro e exportação para '{file_path_csv_exportado}'.
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: task_filtrar_dados_especificos
+  description: |
+    A partir do dataset em '{file_path_dataset_entrada}', aplique o filtro '{filter_query_para_aplicar}'
+    e retorne os identificadores das colunas {colunas_identificadoras_retorno_str}.
+    {instrucao_salvamento_filtrar_especificos}
+    Consulte 'docs/book_dados.md' (SmartMDReaderTool) se necessário. Use 'filter_data' da `AdvancedCSVTool`.
+    (Nota: {colunas_identificadoras_retorno_str} é a lista de colunas; {instrucao_salvamento_filtrar_especificos} indica se salva CSV.)
+  expected_output: |
+    Uma lista Python dos valores identificadores dos registros que satisfazem a query '{filter_query_para_aplicar}'.
+    Se {salvar_csv_filtrado_path} for fornecido, também uma mensagem confirmando o salvamento do CSV.
+  agent: "Analista de Dados Agrícolas Detalhista"
+
+- name: task_integracao_dados_climaticos_agregados
+  description: |
+    Integrar dados climáticos agregados por ciclo de cultura (de '{file_path_clima_original}')
+    ao dataset principal de talhões ('{file_path_talhoes_limpo}').
+    **Passos:**
+    1. Carregar datasets (AdvancedCSVTool).
+    2. Definir períodos de ciclo (colunas '{col_dt_inicio_ciclo_principal}', '{col_dt_fim_ciclo_principal}').
+    3. Agregar Dados Climáticos (ClimateAggregatorTool) para: {vars_climaticas_agg_specs_str}, usando IDs '{col_id_talhao_principal}', '{col_id_talhao_clima}' e data '{col_dt_clima}'.
+    4. Juntar Dados Agregados (ProductivityJoinTool) usando chaves '{col_id_talhao_principal}', {join_on_cols_prod_str} e {join_on_cols_clima_agg_str}.
+    5. Salvar Dataset Integrado (AdvancedCSVTool) em '{file_path_dataset_integrado_output}'.
+    6. Gerar Relatório de Integração (MarkdownSaverTool) em '{output_report_markdown_path}'.
+    Consulte 'docs/book_dados.md', 'docs/categorias/variaveis_climaticas_modelagem_cana.md' (SmartMDReaderTool).
+    (Nota: As vars com _str no final são representações string das listas/dicionários de input.)
+  expected_output: |
+    Confirmação do sucesso e caminhos para:
+    1. Dataset Integrado (CSV): '{file_path_dataset_integrado_output}'.
+    2. Relatório de Integração (Markdown): '{output_report_markdown_path}'.
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: task_interpretacao_modelo_preditivo_principal
+  description: |
+    Gerar um relatório de interpretabilidade para o modelo preditivo treinado ('{modelo_a_interpretar_path}', tipo '{tipo_modelo_interpretar}').
+    Usar dataset '${file_path_dados_para_interpretacao}' e salvar plots em '${output_folder_interpretacao_plots}'.
+    Consultar 'docs/09_desenvolvimento_validacao_modelos_cana.md'.
+    **Passos:**
+    1. Carregar modelo e dados (CSVTool).
+    2. Feature Importance Global (plot com PlottingTool ou código gerado).
+    3. Análise de Efeito Marginal (PDP/ALE) para top 3-5 features (plots).
+    4. Explicações Locais com SHAP (summary plot, force/waterfall plots para {ids_talhoes_explicar_str} se fornecido).
+    5. Elaborar relatório Markdown.
+    Para gráficos complexos (PDP, SHAP), gere código Python (scikit-learn, shap, matplotlib).
+    (Nota: {ids_talhoes_explicar_str} é a lista de IDs.)
+  expected_output: |
+    Relatório de Interpretabilidade de Modelo em formato Markdown, conforme template detalhado,
+    incluindo referências aos plots salvos em '${output_folder_interpretacao_plots}'.
+  agent: "Cientista de Dados Especialista em AutoML com PyCaret"
+
+- name: task_limpeza_preprocessamento_basico_talhoes
+  description: |
+    Executar limpeza básica e pré-processamento no dataset de talhões ('{file_path_principal_talhoes}').
+    Guiar-se por '${output_validacao_qualidade}' e 'docs/book_dados.md' (SmartMDReaderTool).
+    **Etapas:**
+    1. Consultar documentação.
+    2. Carregar dataset (CSVTool).
+    3. Remover Duplicatas.
+    4. Padronizar Nomes de Colunas (conforme book_dados.md).
+    5. Correção de Tipos de Dados.
+    6. Tratamento de Valores Ausentes (conforme recomendações/book_dados.md).
+    7. Tratamento de Outliers (para colunas numéricas chave).
+    8. Verificação Final e Salvamento (CSVTool em '${file_path_talhoes_limpo}').
+    9. Geração do Relatório de Limpeza em Markdown (conforme template).
+  expected_output: |
+    1. Dataset Limpo (CSV) salvo em '${file_path_talhoes_limpo}'.
+    2. Relatório de Limpeza e Pré-processamento (Markdown) detalhado.
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: task_manejo_recomendado
+  description: |
+    Com base no contexto agronômico fornecido em '{contexto_agronomico}',
+    sugerir as melhores práticas de manejo integrado.
+    **Análise deve considerar:**
+    1. Consulta à documentação interna ('docs/') via SmartMDReaderTool.
+    2. Consulta à base de conhecimento indexada (RAGTool).
+    3. Pesquisa científica/técnica atualizada (PerplexityTool).
+    Recomendações devem cobrir preparo do solo, variedades, fertilidade, irrigação, fitossanidade, conservação.
+  expected_output: |
+    Um relatório técnico detalhado em Markdown contendo:
+    1. Análise do '{contexto_agronomico}'.
+    2. Recomendações de manejo por categoria, justificadas.
+    3. Desafios e pontos de atenção.
+    4. Fontes consultadas.
+  agent: "Agrônomo Consultor Especialista em IA (Perplexity)"
+
+- name: task_manutencao_preditiva
+  description: |
+    Analisar risco de falha e sugerir plano de manutenção para a máquina '{nome_maquina}' ({tempo_uso_horas} horas),
+    para os próximos '{periodo_projecao_falha_dias}' dias.
+    **Processo:**
+    1. Consulta a Manuais Técnicos ('docs/manuais_maquinas/', via SmartMDReaderTool).
+    2. Pesquisa Técnica Aprofundada (PerplexityTool) por manuais, problemas comuns, taxas de falha, estudos.
+    3. Análise de Dados Históricos (CSVTool em '${file_path_historico_maquinas}', se fornecido e válido).
+    4. Síntese e Avaliação de Risco.
+    5. Elaboração do Plano de Manutenção (verificações, componentes, prioridade, intervalos).
+  expected_output: |
+    Relatório Técnico de Manutenção Preditiva em Markdown, detalhando:
+    Máquina, Tempo de Uso, Período de Projeção, Fontes, Componentes Críticos,
+    Análise de Risco, e Plano de Manutenção Recomendado (tabela de ações).
+  agent: "Especialista em Manutenção de Maquinário Agrícola"
+
+- name: task_predicao_tch_atr_pycaret # Renomeado para diferenciar do antigo
+  description: |
+    Realizar a predição de TCH e ATR para novos dados ('{file_path_para_predicao_pycaret}').
+    **Etapas:**
+    1. Carregar dados de entrada (usando a tool do agente).
+    2. ALINHAMENTO DE FEATURES E PRÉ-PROCESSAMENTO: Replicar transformações dos dados de treinamento
+       usando o pipeline PyCaret salvo em '{pycaret_pipeline_path_para_predicao}'.
+    3. Carregar modelos TCH e ATR do PyCaret salvos (pipeline já contém o modelo).
+    4. Gerar predições TCH e ATR.
+    5. Se '{agrupamento_predicao_pycaret}' fornecido, sumarizar médias por grupo.
+    6. Formatar output (CSV salvo ou Markdown).
+  expected_output: |
+    Relatório com predições TCH e ATR (CSV salvo em '{output_csv_predicoes_pycaret}' ou texto Markdown),
+    incluindo predições individuais e, se agrupado, médias por '{agrupamento_predicao_pycaret}'.
+  agent: "Cientista de Dados Especialista em AutoML com PyCaret"
+
+- name: task_projecao_custo_beneficio_irrigacao
+  description: |
+    Realizar análise de custo-benefício para implementar irrigação ('{tipo_irrigacao_proposto}')
+    em '{area_ha_irrigar}' ha de sequeiro (TCH atual '{tch_sequeiro_atual}', ATR '{atr_sequeiro_atual}', ambiente '{ambiente_producao_alvo}').
+    Horizonte: '{horizonte_analise_anos}' anos. Taxa de desconto: '{taxa_desconto_anual_perc}'%. Commodity: '{commodity_principal_venda}'.
+    Seguir metodologia de 'docs/categorias/analise_custo_beneficio.md' (SmartMDReaderTool).
+    **Passos:**
+    1. Estimativa de Custos CAPEX (PerplexityTool, input '{custo_implantacao_por_ha}') e OPEX (PerplexityTool, input '{custo_operacional_anual_por_ha}').
+    2. Estimativa de Benefícios: Ganho TCH (PerplexityTool/docs, input '{ganho_tch_esperado_perc}'), Ganho ATR (PerplexityTool/docs, input '{ganho_atr_esperado_abs}'), Preços (MarketTool), Receita Incremental.
+    3. Fluxo de Caixa Projetado.
+    4. Indicadores Financeiros (VPL, Payback Simples/Descontado, tentar TIR).
+    5. Análise e Conclusão.
+  expected_output: |
+    Relatório Detalhado de Análise de Custo-Benefício em Markdown, conforme template,
+    incluindo Resumo Executivo, Premissas, Fluxo de Caixa, Indicadores Financeiros, e Recomendação.
+  agent: "Analista Econômico do Agronegócio"
+
+- name: task_relatorio_impacto_climatico_extremo
+  description: |
+    Elaborar relatório técnico sobre impactos na produtividade/qualidade da cana devido ao cenário climático extremo: '{cenario_climatico_extremo}'.
+    **Processo:**
+    1. Consultar documentação interna (SmartMDReaderTool: 'docs/categorias/variaveis_climaticas_modelagem_cana.md', etc.) para vulnerabilidades e impactos históricos.
+    2. Pesquisar na literatura (PerplexityTool) efeitos fisiológicos, estimativas de perdas, e práticas de mitigação.
+    3. Aplicar estimativas de perdas ao cenário (quantitativa se possível, senão qualitativa), justificando.
+    Relatório deve discutir impactos e medidas mitigatórias/recuperação.
+  expected_output: |
+    Relatório Técnico em Markdown sobre Impacto do Cenário Climático Extremo, detalhando:
+    Cenário, Impactos Fisiológicos, Estimativa de Impacto em TCH/ATR (qualitativa/quantitativa),
+    Recomendações de Manejo (Mitigatórias/Recuperação), e Referências.
+  agent: "Agrônomo Consultor Especialista em IA (Perplexity)"
+
+- name: task_relatorio_mercado
+  description: |
+    Gerar relatório conciso sobre o mercado da commodity '{commodity_mercado}'.
+    Foco em:
+    1. Preços Atuais (MarketTool, complementar com PerplexityTool).
+    2. Tendências Recentes (últimos 30 dias, MarketTool e PerplexityTool).
+    3. Projeções de Curto Prazo (7-15 dias) e Fatores de Influência (PerplexityTool).
+    4. Consulta Interna (opcional, SmartMDReaderTool em 'docs/').
+    Ser objetivo e basear em dados/fontes.
+  expected_output: |
+    Relatório de Mercado Conciso em Markdown, com:
+    Commodity, Data, Resumo dos Preços Atuais (com fontes), Análise de Tendências, Projeções de Curto Prazo, e Conclusão.
+  agent: "Analista Econômico do Agronegócio"
+
+- name: task_resumo_dataset
+  description: |
+    Gere um resumo estrutural completo do dataset localizado em '{file_path_dataset}'.
+    Utilize a operação 'get_summary' da 'AdvancedCSVTool'.
+    Incluir: nome do arquivo, dimensões, uso de memória, nomes de colunas, tipos de dados,
+    contagem de valores ausentes, e amostra das primeiras 5 linhas.
+    Formate em Markdown e salve em '{output_report_markdown_path}' (MarkdownSaverTool).
+  expected_output: |
+    O caminho para o relatório em Markdown salvo (em '{output_report_markdown_path}')
+    contendo o resumo estrutural completo do dataset.
+  agent: "Engenheiro de Dados Agrícola" # Ou Analista
+
+- name: task_salvar_relatorio_markdown
+  description: |
+    Utilizar a ferramenta 'MarkdownSaverTool' para salvar um relatório.
+    Conteúdo: '{conteudo_markdown_para_salvar}'.
+    Pasta de destino: '{pasta_saida_relatorio}'.
+    Nome base do arquivo: '{nome_base_relatorio_arquivo}'.
+    Invoque a MarkdownSaverTool com os parâmetros corretos.
+  expected_output: |
+    Uma string confirmando o sucesso da operação e o caminho completo para o arquivo .md salvo.
+  agent: "Engenheiro de Dados Agrícola" # Ou qualquer agente que precise salvar MD
+
+- name: task_validacao_qualidade_dados_talhoes
+  description: |
+    Realize uma validação completa da qualidade dos dados no arquivo CSV '{file_path_dataset_principal}',
+    guiado pelo dicionário de dados em '{file_path_book_dados}'.
+    **Passos:**
+    1. Consultar Dicionário de Dados (SmartMDReaderTool) para tipos esperados, faixas plausíveis para {colunas_chave_numericas_para_faixa_validacao_str}, e categorias válidas para {colunas_chave_categoricas_para_unicos_validacao_str}.
+    2. Sumarização Inicial do Dataset (AdvancedCSVTool, 'get_summary' com 'include_value_counts_for_columns').
+    3. Análise Detalhada: Valores Ausentes, Tipos de Dados, Faixas de Valores (DescriptiveStatisticsTool ou sumário), Valores Únicos.
+    4. Elaborar Relatório de Qualidade (MarkdownSaverTool) em '{output_report_markdown_path}', com seções sobre ausentes, tipos, faixas, únicos, e diagnóstico/recomendações.
+    (Nota: As vars com _str no final são representações string das listas de colunas.)
+  expected_output: |
+    Relatório de validação da qualidade dos dados em Markdown salvo em '{output_report_markdown_path}',
+    detalhando todas as análises e recomendações.
+  agent: "Engenheiro de Dados Agrícola"
+
+- name: task_listar_valores_unicos
+  description: |
+    Para o arquivo '{file_path_dataset_unicos}' e a coluna '{nome_coluna_unicos}',
+    listar todos os valores únicos presentes.
+    **Instruções:**
+    1. Use CSVTool com 'get_unique_values'.
+    2. Formate o output da CSVTool em uma lista Markdown clara.
+  expected_output: |
+    Uma lista formatada em Markdown dos valores únicos para a coluna '{nome_coluna_unicos}',
+    indicando o total de valores e mostrando os primeiros se aplicável.
+  agent: "Analista de Dados Agrícolas Detalhista"
