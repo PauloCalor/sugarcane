@@ -1,0 +1,5 @@
+# Ambiente do esqueleto de Flow (CrewAI 1.x).
+# Isolado do pyproject.toml, que continua em crewai==0.121.1 ate a migracao
+# das 14 analises. Versoes verificadas no PyPI em 29/12/2026.
+crewai==1.15.49
+python-dotenv==1.1.1
